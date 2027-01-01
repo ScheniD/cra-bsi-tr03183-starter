@@ -1,0 +1,40 @@
+services:
+  dtrack-apiserver:
+    image: dependencytrack/apiserver:latest
+    environment:
+      - ALPINE_DATABASE_MODE=external
+      - ALPINE_DATABASE_URL=jdbc:postgresql://dtrack-postgres:5432/dtrack
+      - ALPINE_DATABASE_DRIVER=org.postgresql.Driver
+      - ALPINE_DATABASE_USERNAME=dtrack
+      - ALPINE_DATABASE_PASSWORD=${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD in .env}
+    depends_on:
+      - dtrack-postgres
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - dtrack_data:/data
+    restart: unless-stopped
+
+  dtrack-frontend:
+    image: dependencytrack/frontend:latest
+    depends_on:
+      - dtrack-apiserver
+    environment:
+      - API_BASE_URL=http://localhost:8081
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  dtrack-postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=dtrack
+      - POSTGRES_USER=dtrack
+      - POSTGRES_PASSWORD=${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD in .env}
+    volumes:
+      - dtrack_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  dtrack_data:
+  dtrack_pgdata:

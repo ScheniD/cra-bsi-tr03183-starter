@@ -1,0 +1,22 @@
+{
+  "canonical_url": "https://example.com/.well-known/csaf/provider-metadata.json",
+  "distributions": [
+    {
+      "directory_url": "https://example.com/csaf/v2/white/",
+      "summary": "Public TLP:WHITE OASIS CSAF 2.0 advisories and VEX statements."
+    }
+  ],
+  "last_updated": "2027-01-01T00:00:00Z",
+  "list_on_CSAF_aggregators": false,
+  "metadata_version": "2.0",
+  "mirror_on_CSAF_aggregators": false,
+  "public_openpgp_keys": [],
+  "publisher": {
+    "category": "vendor",
+    "contact_details": "security@example.com",
+    "issuing_authority": "Your Company PSIRT",
+    "name": "Your Company GmbH",
+    "namespace": "https://example.com"
+  },
+  "role": "csaf_publisher"
+}

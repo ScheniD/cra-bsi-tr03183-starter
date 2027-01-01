@@ -1,0 +1,7 @@
+# Replace placeholders and run ./scripts/setup_and_sign_security_txt.sh to clearsign (RFC 9116 / BSI TR-03183-3)
+Contact: mailto:security@example.com
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: de, en
+Canonical: https://example.com/.well-known/security.txt
+Policy: https://example.com/security
+CSAF: https://example.com/.well-known/csaf/provider-metadata.json

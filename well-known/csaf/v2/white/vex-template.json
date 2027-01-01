@@ -1,0 +1,98 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "distribution": {
+      "text": "Disclosure is not limited.",
+      "tlp": {
+        "label": "WHITE",
+        "url": "https://www.first.org/tlp/"
+      }
+    },
+    "lang": "en",
+    "publisher": {
+      "category": "vendor",
+      "contact_details": "security@example.com",
+      "issuing_authority": "Your Company PSIRT",
+      "name": "Your Company GmbH",
+      "namespace": "https://example.com"
+    },
+    "title": "<PRODUCT_NAME> v<VERSION> — VEX Assessment for <CVE-YYYY-NNNNN>",
+    "tracking": {
+      "current_release_date": "2027-01-01T00:00:00Z",
+      "id": "COMPANY-PROD-2027-0001",
+      "initial_release_date": "2027-01-01T00:00:00Z",
+      "revision_history": [
+        {
+          "date": "2027-01-01T00:00:00Z",
+          "number": "1.0.0",
+          "summary": "Initial VEX publication."
+        }
+      ],
+      "status": "final",
+      "version": "1.0.0"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "vendor",
+        "name": "Your Company GmbH",
+        "branches": [
+          {
+            "category": "product_name",
+            "name": "<PRODUCT_NAME>",
+            "branches": [
+              {
+                "category": "product_version",
+                "name": "1.0.0",
+                "product": {
+                  "name": "<PRODUCT_NAME> 1.0.0",
+                  "product_id": "PRODUCT-1.0.0",
+                  "product_identification_helper": {
+                    "purl": "pkg:generic/company/product@1.0.0"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2024-5535",
+      "flags": [
+        {
+          "date": "2027-01-01T00:00:00Z",
+          "label": "vulnerable_code_not_in_execute_path",
+          "product_ids": [
+            "PRODUCT-1.0.0"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "category": "description",
+          "text": "Explain concisely why the product is not affected (or affected / fixed / under investigation).",
+          "title": "VEX Justification"
+        }
+      ],
+      "product_status": {
+        "known_not_affected": [
+          "PRODUCT-1.0.0"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "Not affected: vulnerable code path is never reached in this product configuration.",
+          "product_ids": [
+            "PRODUCT-1.0.0"
+          ]
+        }
+      ]
+    }
+  ]
+}

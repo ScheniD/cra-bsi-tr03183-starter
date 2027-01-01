@@ -1,0 +1,50 @@
+name: Weekly CRA CVE & security.txt Monitor
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  monitor:
+    name: Monitor security.txt Expiry & Repository CVEs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check well-known/security.txt expiry (< 90d BSI TR-03183-3 rule)
+        id: sectxt
+        run: |
+          python3 - << 'PY'
+          import datetime, os, re
+          from pathlib import Path
+
+          p = Path("well-known/security.txt")
+          txt = p.read_text(encoding="utf-8")
+          m = re.search(r"^Expires:\s*(\S+)", txt, re.M)
+          days_left = -1
+          if m:
+              try:
+                  exp = datetime.datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
+                  days_left = (exp - datetime.datetime.now(datetime.timezone.utc)).days
+              except ValueError:
+                  days_left = -1
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"days_left={days_left}\n")
+              out.write(f"alert={'true' if days_left < 90 else 'false'}\n")
+          print(f"security.txt days_left={days_left}")
+          PY
+
+      - name: Open maintenance issue when security.txt expires within 90 days
+        if: steps.sectxt.outputs.alert == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "[CRA / BSI TR-03183-3] Renew & re-sign security.txt (${{ steps.sectxt.outputs.days_left }} days left)" \
+            --body "Per BSI TR-03183-3, review and re-sign \`well-known/security.txt\` at least quarterly and keep \`Expires:\` within 1 year. Run \`./scripts/setup_and_sign_security_txt.sh\`." || true

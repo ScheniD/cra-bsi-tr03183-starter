@@ -1,0 +1,104 @@
+name: CRA & BSI TR-03183-2 SBOM Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ecosystem:
+        description: 'cdxgen type (auto, js, python, go, java, swift, rust)'
+        required: false
+        default: 'auto'
+      product_name:
+        description: 'Product name for SBOM metadata'
+        required: false
+        default: 'my-product'
+      product_version:
+        description: 'Release version'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+jobs:
+  sbom-and-cve-gate:
+    name: Generate CycloneDX 1.6 SBOM, BSI v2.1 Check & CVE Scan
+    runs-on: ubuntu-latest
+    env:
+      MANUFACTURER_NAME: ${{ vars.CRA_MANUFACTURER_NAME || 'Your Company GmbH' }}
+      MANUFACTURER_URL: ${{ vars.CRA_MANUFACTURER_URL || 'https://example.com' }}
+      MANUFACTURER_EMAIL: ${{ vars.CRA_PSIRT_EMAIL || 'security@example.com' }}
+      PRODUCT_NAME: ${{ github.event.inputs.product_name || vars.CRA_PRODUCT_NAME || github.event.repository.name }}
+      PRODUCT_VERSION: ${{ github.event.inputs.product_version || '1.0.0' }}
+      ECOSYSTEM: ${{ github.event.inputs.ecosystem || vars.CRA_ECOSYSTEM || 'auto' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js for OWASP cdxgen
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate baseline CycloneDX 1.6 SBOM (cdxgen)
+        run: |
+          npm install -g @cyclonedx/cdxgen
+          mkdir -p artifacts
+          if [ "$ECOSYSTEM" = "auto" ]; then
+            cdxgen --spec-version 1.6 -o artifacts/raw-sbom.cdx.json .
+          else
+            cdxgen -t "$ECOSYSTEM" --spec-version 1.6 -o artifacts/raw-sbom.cdx.json .
+          fi
+
+      - name: Enrich SBOM to BSI TR-03183-2 v2.1.0 baseline
+        run: |
+          python3 scripts/enrich_bsi_tr03183_2.py \
+            --input artifacts/raw-sbom.cdx.json \
+            --output "artifacts/${PRODUCT_NAME}-${PRODUCT_VERSION}-sbom.cdx.json" \
+            --manufacturer "$MANUFACTURER_NAME" \
+            --url "$MANUFACTURER_URL" \
+            --email "$MANUFACTURER_EMAIL" \
+            --product "$PRODUCT_NAME" \
+            --version "$PRODUCT_VERSION"
+
+      - name: Install Interlynk sbomqs & Anchore Grype
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/interlynk-io/sbomqs/main/install.sh | sudo sh -s -- -b /usr/local/bin
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Install Aqua Trivy
+        uses: aquasecurity/setup-trivy@v0.2.2
+
+      - name: Run BSI TR-03183-2 v2.1.0 compliance check (sbomqs)
+        run: |
+          SBOM="artifacts/${PRODUCT_NAME}-${PRODUCT_VERSION}-sbom.cdx.json"
+          sbomqs compliance --bsi-v21 "$SBOM"
+          sbomqs compliance --bsi-v21 --json "$SBOM" > artifacts/bsi-v21-report.json
+
+      - name: Run dual CVE scan (Grype CPE+PURL & Trivy)
+        run: |
+          SBOM="artifacts/${PRODUCT_NAME}-${PRODUCT_VERSION}-sbom.cdx.json"
+          grype "sbom:${SBOM}"
+          trivy sbom --severity HIGH,CRITICAL "$SBOM"
+
+      - name: Optional OWASP Dependency-Track upload
+        if: vars.DTRACK_ENABLED == 'true'
+        env:
+          DTRACK_URL: ${{ secrets.DTRACK_URL }}
+          DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+        run: |
+          curl -fsS -X POST "${DTRACK_URL%/}/api/v1/bom" \
+            -H "X-Api-Key: ${DTRACK_API_KEY}" \
+            -F "autoCreate=true" \
+            -F "projectName=${PRODUCT_NAME}" \
+            -F "projectVersion=${PRODUCT_VERSION}" \
+            -F "bom=@artifacts/${PRODUCT_NAME}-${PRODUCT_VERSION}-sbom.cdx.json"
+
+      - name: Upload SBOM & compliance report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cra-sbom-${{ env.PRODUCT_VERSION }}
+          path: artifacts/
+          retention-days: 90
